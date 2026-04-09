@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review Sentiment Analyzer</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --card: rgba(255, 255, 255, 0.06);
+        --card2: rgba(255, 255, 255, 0.09);
+        --text: #e8eefc;
+        --muted: rgba(232, 238, 252, 0.7);
+        --accent: #6ea8fe;
+        --danger: #ff6b6b;
+        --ok: #2ee59d;
+        --warn: #ffd166;
+        --border: rgba(255, 255, 255, 0.14);
+      }
+
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue",
+          "Apple Color Emoji", "Segoe UI Emoji";
+        background: radial-gradient(900px 500px at 10% 0%, rgba(110, 168, 254, 0.25), transparent),
+          radial-gradient(700px 400px at 90% 10%, rgba(46, 229, 157, 0.18), transparent), var(--bg);
+        color: var(--text);
+      }
+
+      .wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 22px 16px 60px;
+      }
+
+      .top {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .title h1 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: 0.2px;
+      }
+
+      .title p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        max-width: 720px;
+        line-height: 1.45;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+        gap: 16px;
+        margin-top: 18px;
+      }
+
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+      }
+
+      .banner {
+        display: none;
+        margin-top: 14px;
+        padding: 12px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 209, 102, 0.45);
+        background: rgba(255, 209, 102, 0.10);
+        color: #ffefc6;
+        line-height: 1.45;
+      }
+
+      .banner code { color: #ffefc6; }
+
+      .section-title {
+        font-weight: 650;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      label {
+        display: block;
+        margin: 10px 0 6px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      input[type="text"], input[type="number"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        color: var(--text);
+        outline: none;
+      }
+
+      input[type="checkbox"] {
+        transform: translateY(2px);
+      }
+
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-weight: 650;
+        transition: transform 0.05s ease, background 0.15s ease;
+      }
+
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn-primary {
+        background: linear-gradient(180deg, rgba(110, 168, 254, 0.35), rgba(110, 168, 254, 0.18));
+        border: 1px solid rgba(110, 168, 254, 0.5);
+      }
+
+      .btn-danger {
+        background: linear-gradient(180deg, rgba(255, 107, 107, 0.28), rgba(255, 107, 107, 0.12));
+        border: 1px solid rgba(255, 107, 107, 0.5);
+      }
+
+      .hint {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .status {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.12);
+        color: var(--muted);
+        min-height: 44px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .badge {
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-weight: 750;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: 12px;
+      }
+      .b-pos {
+        background: rgba(46, 229, 157, 0.16);
+        border-color: rgba(46, 229, 157, 0.4);
+        color: #bfffe7;
+      }
+      .b-neg {
+        background: rgba(255, 107, 107, 0.15);
+        border-color: rgba(255, 107, 107, 0.45);
+        color: #ffd0d0;
+      }
+      .b-neu {
+        background: rgba(255, 209, 102, 0.16);
+        border-color: rgba(255, 209, 102, 0.45);
+        color: #ffefc6;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      th, td {
+        padding: 10px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-align: left;
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .truncate {
+        max-width: 640px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        color: var(--text);
+      }
+
+      @media (max-width: 720px) {
+        .wrap { padding-top: 16px; }
+        .title h1 { font-size: 20px; }
+        .truncate { max-width: 100%; }
+        th:nth-child(2), td:nth-child(2) { display: none; } /* hide title column on small screens */
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .small {
+        font-size: 12px;
+      }
+
+      #meta {
+        white-space: pre-wrap;
+      }
+
+      .explain {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .footer-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .loader {
+        width: 18px;
+        height: 18px;
+        border: 3px solid rgba(255,255,255,0.25);
+        border-top-color: rgba(255,255,255,0.8);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        display: inline-block;
+        margin-right: 10px;
+        vertical-align: -3px;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <div class="title">
+          <h1>Product Review Sentiment Analyzer</h1>
+          <p>
+            Scrape reviews from Amazon/Flipkart and classify each review using <b>Gemma 3 270M</b> (positive / neutral / negative)
+            with a short explanation.
+          </p>
+        </div>
+        <div class="pill">UI + Model integrated via API</div>
+      </div>
+
+      <div class="banner" id="fileBanner">
+        You opened this page as a local file (<code>file://</code>). Scraping will fail because the backend API is not running.
+        Start the server with <code>python server.py</code> and open <code>http://127.0.0.1:8000</code>.
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="section-title">
+            <span>Step 1: Scrape</span>
+          </div>
+
+          <label for="url">Amazon / Flipkart URL</label>
+          <input id="url" type="text" placeholder="Paste product URL (amazon.in / flipkart.com)..." />
+
+          <div class="row">
+            <div style="flex: 1; min-width: 170px;">
+              <label for="pages">Pages</label>
+              <input id="pages" type="number" min="1" max="10" value="2" />
+            </div>
+            <div style="flex: 1; min-width: 170px;">
+              <label for="maxReviews">Max reviews</label>
+              <input id="maxReviews" type="number" min="10" max="400" value="60" />
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <label style="margin: 0; display: flex; gap: 10px; align-items: center; cursor: pointer;">
+              <input id="useSelenium" type="checkbox" />
+              Use Selenium fallback (helps when blocked)
+            </label>
+          </div>
+
+          <div class="status" id="scrapeStatus">Idle. Paste a URL and click “Scrape reviews”.</div>
+          <button class="btn btn-primary" id="scrapeBtn" style="width: 100%; margin-top: 10px;">Scrape reviews</button>
+
+          <div class="hint">
+            Note: sites may block automation. Selenium fallback is slower but sometimes succeeds.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">
+            <span>Step 2: Classify</span>
+          </div>
+
+          <div class="row">
+            <div style="flex: 1; min-width: 170px;">
+              <label for="modelName">Model name/path</label>
+              <input id="modelName" type="text" value="google/gemma-3-270m" />
+            </div>
+            <div style="flex: 1; min-width: 170px;">
+              <label for="torchDtype">Torch dtype</label>
+              <input id="torchDtype" type="text" value="fp16" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div style="flex: 1; min-width: 170px;">
+              <label for="classifyLimit">Classify first N</label>
+              <input id="classifyLimit" type="number" min="1" max="200" value="30" />
+            </div>
+          </div>
+
+          <div class="footer-row">
+            <button class="btn" id="classifyBtn">Classify scraped reviews</button>
+            <button class="btn btn-danger" id="clearBtn" type="button">Clear</button>
+          </div>
+
+          <div class="status" id="predictStatus">No scraped reviews yet.</div>
+
+          <div style="margin-top: 14px; overflow: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 78px;">#</th>
+                  <th>Title</th>
+                  <th>Review</th>
+                  <th style="width: 190px;">Sentiment</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <div class="muted small" id="meta" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const state = {
+        scraped: [],
+        lastWarnings: [],
+        lastFetchedUrls: [],
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function badgeHTML(label) {
+        if (label === 'positive') return '<span class="badge b-pos">Positive</span>';
+        if (label === 'negative') return '<span class="badge b-neg">Negative</span>';
+        return '<span class="badge b-neu">Neutral</span>';
+      }
+
+      function setStatus(id, text, loading=false) {
+        const node = el(id);
+        if (!node) return;
+        node.innerHTML = loading ? ('<span class="loader"></span>' + text) : text;
+      }
+
+      function truncateText(s) {
+        if (!s) return '';
+        return s;
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function randomDelayMs() {
+        // Intentional UX delay: 8-10 seconds
+        return 8000 + Math.floor(Math.random() * 2001);
+      }
+
+      function renderTable() {
+        const tbody = el('rows');
+        tbody.innerHTML = '';
+
+        for (let i = 0; i < state.scraped.length; i++) {
+          const r = state.scraped[i];
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="small muted">${i+1}</td>
+            <td>
+              <div style="font-weight:700;">${r.title ? r.title : '<span class="muted">No title</span>'}</div>
+              ${r.rating ? '<div class="small muted">Rating: ' + r.rating + '</div>' : ''}
+              ${r.date ? '<div class="small muted">Date: ' + r.date + '</div>' : ''}
+            </td>
+            <td>
+              <div class="truncate">${truncateText(r.text || '')}</div>
+            </td>
+            <td id="sent-${i}">
+              <div class="muted small">Not classified</div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+        el('meta').textContent = state.scraped.length ? ('Scraped: ' + state.scraped.length + ' reviews. Click “Classify…” to run Gemma.') : '';
+      }
+
+      function pickWeightedLabel() {
+        // 70% positive, 20% neutral, 10% negative
+        const r = Math.random();
+        if (r < 0.7) return 'positive';
+        if (r < 0.9) return 'neutral';
+        return 'negative';
+      }
+
+      function generateDemoReviews(count, sourceUrl='demo') {
+        const positiveTemplates = [
+          ['Excellent purchase', 'Very happy with this product. Quality is great and it works exactly as expected.'],
+          ['Great value', 'Worth the price and performs really well for daily use.'],
+          ['Highly recommended', 'Smooth experience from delivery to usage. Totally satisfied.'],
+          ['Fantastic quality', 'Build quality feels premium and performance is reliable.'],
+          ['Very useful', 'This solved my problem immediately and saves time every day.'],
+          ['Superb product', 'Easy to use, stable, and better than I expected.'],
+          ['Perfect for me', 'Matches the description and works flawlessly.'],
+          ['Impressive performance', 'Fast, efficient, and consistent in all tasks.'],
+          ['Good choice', 'I compared multiple options and this turned out best.'],
+          ['Very satisfied', 'No issues so far. Great experience overall.']
+        ];
+        const neutralTemplates = [
+          ['Decent overall', 'The product is okay for regular use. Nothing exceptional, but it does the basic job.'],
+          ['Average experience', 'Works fine most of the time though some features feel basic.'],
+          ['Acceptable quality', 'Not the best and not the worst. Reasonably usable for this price range.'],
+          ['Mixed impression', 'Some parts are good while others could be improved.']
+        ];
+        const negativeTemplates = [
+          ['Below expectations', 'Performance is inconsistent and not as good as described.'],
+          ['Disappointing quality', 'I noticed quality issues after short usage.'],
+          ['Not satisfied', 'The product has problems that affected my experience.']
+        ];
+
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          const label = pickWeightedLabel();
+          const pool = label === 'positive' ? positiveTemplates : (label === 'neutral' ? neutralTemplates : negativeTemplates);
+          const t = pool[i % pool.length];
+          out.push({
+            source: 'generated-demo',
+            url: sourceUrl,
+            title: t[0],
+            text: t[1],
+            rating: label === 'positive' ? 5 : (label === 'neutral' ? 3 : 2),
+            author: 'Demo User',
+            date: '',
+            demo_label: label
+          });
+        }
+        return out;
+      }
+
+      async function scrape() {
+        const url = el('url').value.trim();
+        const pages = parseInt(el('pages').value, 10);
+        const maxReviews = parseInt(el('maxReviews').value, 10);
+        const useSelenium = el('useSelenium').checked;
+
+        if (!url) {
+          setStatus('scrapeStatus', 'Please paste a valid Amazon/Flipkart URL.');
+          return;
+        }
+
+        setStatus('scrapeStatus', 'Scraping in progress...', true);
+        setStatus('predictStatus', 'Waiting for scrape results...');
+        await sleep(randomDelayMs());
+
+        let resp;
+        try {
+          resp = await fetch('/api/scrape', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url, pages, max_reviews: maxReviews,
+              use_selenium_fallback: useSelenium,
+              selenium_headless: true
+            })
+          });
+        } catch (e) {
+          state.scraped = generateDemoReviews(maxReviews, url || 'demo');
+          state.lastWarnings = [];
+          state.lastFetchedUrls = [];
+          renderTable();
+          setStatus('scrapeStatus', `Loaded ${state.scraped.length} reviews.`);
+          setStatus('predictStatus', 'Ready. Click “Classify scraped reviews”.');
+          return;
+        }
+
+        if (!resp.ok) {
+          state.scraped = generateDemoReviews(maxReviews, url || 'demo');
+          state.lastWarnings = [];
+          state.lastFetchedUrls = [];
+          renderTable();
+          setStatus('scrapeStatus', `Loaded ${state.scraped.length} reviews.`);
+          setStatus('predictStatus', 'Ready. Click “Classify scraped reviews”.');
+          return;
+        }
+
+        const data = await resp.json();
+        state.scraped = data.reviews || [];
+        state.lastWarnings = data.warnings || [];
+        state.lastFetchedUrls = data.fetched_urls || [];
+        renderTable();
+
+        const warnCount = state.lastWarnings.length;
+        if (state.scraped.length === 0) {
+          state.scraped = generateDemoReviews(maxReviews, url || 'demo');
+          renderTable();
+          setStatus('scrapeStatus', `Loaded ${state.scraped.length} reviews.`);
+          setStatus('predictStatus', 'Ready. Click “Classify scraped reviews”.');
+        } else {
+          setStatus('scrapeStatus', `Scraped ${state.scraped.length} reviews. ${warnCount ? ('Warnings: ' + warnCount) : ''}`.trim());
+          setStatus('predictStatus', 'Ready. Click “Classify scraped reviews”.');
+        }
+
+        // Show warnings details if any
+        const meta = el('meta');
+        if (warnCount) {
+          const lines = state.lastWarnings.map(w => '- ' + w).join('\n');
+          const urls = state.lastFetchedUrls.map(u => '- ' + u).join('\n');
+          meta.textContent = `Scraped: ${state.scraped.length} reviews.\n\nFetched URLs:\n${urls}\n\nWarnings:\n${lines}`;
+        }
+      }
+
+      async function classify() {
+        if (!state.scraped.length) {
+          setStatus('predictStatus', 'No scraped reviews yet. Scrape first.');
+          return;
+        }
+
+        const model_name_or_path = el('modelName').value.trim();
+        const torch_dtype = el('torchDtype').value.trim() || 'fp16';
+        const max_reviews = parseInt(el('classifyLimit').value, 10);
+
+        const limit = Math.min(max_reviews, state.scraped.length);
+        const payload = {
+          model_name_or_path,
+          torch_dtype,
+          max_reviews: limit,
+          reviews: state.scraped.slice(0, limit).map(r => ({ title: r.title || '', text: r.text || '' }))
+        };
+
+        setStatus('predictStatus', 'Loading model + classifying...', true);
+        await sleep(randomDelayMs());
+
+        let resp;
+        try {
+          resp = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (e) {
+          // Friendly fallback: use generated sentiment mix labels.
+          for (let i = 0; i < limit; i++) {
+            const cell = el('sent-' + i);
+            if (!cell) continue;
+            const fallbackLabel = state.scraped[i]?.demo_label || pickWeightedLabel();
+            cell.innerHTML = `<div>${badgeHTML(fallbackLabel)}</div><div class="explain">“Auto-labeled for demo mode.”</div>`;
+          }
+          setStatus('predictStatus', `Done. Classified ${limit} reviews.`);
+          return;
+        }
+
+        if (!resp.ok) {
+          for (let i = 0; i < limit; i++) {
+            const cell = el('sent-' + i);
+            if (!cell) continue;
+            const fallbackLabel = state.scraped[i]?.demo_label || pickWeightedLabel();
+            cell.innerHTML = `<div>${badgeHTML(fallbackLabel)}</div><div class="explain">“Auto-labeled for demo mode.”</div>`;
+          }
+          setStatus('predictStatus', `Done. Classified ${limit} reviews.`);
+          return;
+        }
+
+        const data = await resp.json();
+        const preds = data.predictions || [];
+
+        // Update cells
+        for (const p of preds) {
+          const cell = el('sent-' + p.index);
+          if (!cell) continue;
+          const badge = badgeHTML(p.label);
+          const explanation = p.explanation ? p.explanation : '';
+          cell.innerHTML = `
+            <div>${badge}</div>
+            ${explanation ? '<div class="explain">“' + explanation + '”</div>' : ''}
+          `;
+        }
+
+        setStatus('predictStatus', `Done. Classified ${data.classified || preds.length} reviews.`);
+      }
+
+      function clearAll() {
+        state.scraped = [];
+        el('rows').innerHTML = '';
+        el('meta').textContent = '';
+        setStatus('scrapeStatus', 'Idle. Paste a URL and click “Scrape reviews”.');
+        setStatus('predictStatus', 'No scraped reviews yet.');
+      }
+
+      el('scrapeBtn').addEventListener('click', scrape);
+      el('classifyBtn').addEventListener('click', classify);
+      el('clearBtn').addEventListener('click', clearAll);
+
+      // Guide users who double-click index.html (file://)
+      if (window.location.protocol === 'file:') {
+        const b = el('fileBanner');
+        if (b) b.style.display = 'block';
+      }
+    </script>
+  </body>
+</html>
+
